@@ -1,0 +1,520 @@
+
+<Window x:Class="LocalAIHub.Windows.DownloadModelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Descargar modelo"
+        Width="620"
+        Height="560"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="CardBrush" Color="#1C202D"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#2B3040"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#8B75F5"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#9298AA"/>
+
+        <Style x:Key="ModelSuggestionScrollBar"
+               TargetType="{x:Type ScrollBar}">
+            <Setter Property="Width" Value="6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track"
+                                   Orientation="{TemplateBinding Orientation}"
+                                   Minimum="{TemplateBinding Minimum}"
+                                   Maximum="{TemplateBinding Maximum}"
+                                   Value="{TemplateBinding Value}"
+                                   ViewportSize="{TemplateBinding ViewportSize}"
+                                   IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="#6254B8"
+                                                        CornerRadius="3"
+                                                        Margin="1"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#171A25"
+            BorderBrush="#343849"
+            BorderThickness="1"
+            CornerRadius="16"
+            Padding="28">
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- ENCABEZADO -->
+            <Grid Grid.Row="0"
+                  Margin="0,0,0,25">
+
+                <StackPanel>
+                    <TextBlock Text="Descargar modelo"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               Foreground="#F1F2F7"/>
+
+                    <TextBlock Text="Incorporá nuevos modelos de inteligencia artificial a tu biblioteca."
+                               FontSize="12"
+                               Foreground="{StaticResource MutedBrush}"
+                               Margin="0,7,0,0"/>
+                </StackPanel>
+
+                <Border Width="38"
+                        Height="38"
+                        Background="#292E3D"
+                        CornerRadius="9"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top">
+
+                    <TextBlock Text="↓"
+                               FontSize="23"
+                               Foreground="#B8A8FF"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+                </Border>
+            </Grid>
+
+            <!-- NOMBRE DEL MODELO -->
+            <StackPanel Grid.Row="1"
+                        Margin="0,0,0,20">
+
+                <TextBlock Text="NOMBRE DEL MODELO"
+                           FontSize="10"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource MutedBrush}"
+                           Margin="0,0,0,9"/>
+
+                <Grid>
+                    <TextBox x:Name="ModelNameInput"
+                             Height="45"
+                             Padding="13,0"
+                             VerticalContentAlignment="Center"
+                             FontSize="13"
+                             Foreground="#F1F2F7"
+                             Background="#222634"
+                             BorderBrush="#343849"
+                             BorderThickness="1"
+                             CaretBrush="White"
+                             ToolTip="Buscá por nombre, tamaño o especialidad"
+                             TextChanged="ModelNameInput_TextChanged"/>
+
+                    <Popup x:Name="ModelSuggestionsPopup"
+                           PlacementTarget="{Binding ElementName=ModelNameInput}"
+                           Placement="Bottom"
+                           StaysOpen="False"
+                           AllowsTransparency="True">
+
+                        <Border Background="#222634"
+                                BorderBrush="#343849"
+                                BorderThickness="1"
+                                CornerRadius="9"
+                                Width="560"
+                                MaxHeight="250"
+                                Margin="0,5,0,0">
+
+                            <ListBox x:Name="ModelSuggestionsList"
+                                     MaxHeight="240"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Foreground="#F1F2F7"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     ScrollViewer.CanContentScroll="True"
+                                     SelectionChanged="ModelSuggestionsList_SelectionChanged">
+
+                                <ListBox.Resources>
+                                    <Style TargetType="{x:Type ScrollBar}"
+                                           BasedOn="{StaticResource ModelSuggestionScrollBar}"/>
+                                </ListBox.Resources>
+
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="{x:Type ListBoxItem}">
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="Margin" Value="3"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Foreground" Value="#F1F2F7"/>
+
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="ItemBorder"
+                                                            Background="{TemplateBinding Background}"
+                                                            CornerRadius="7"
+                                                            Padding="10">
+                                                        <ContentPresenter/>
+                                                    </Border>
+
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="ItemBorder"
+                                                                    Property="Background"
+                                                                    Value="#303449"/>
+                                                        </Trigger>
+
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="ItemBorder"
+                                                                    Property="Background"
+                                                                    Value="#393452"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+
+                                
+<ListBox.ItemTemplate>
+    <DataTemplate>
+        <Border Padding="10"
+                Margin="2"
+                CornerRadius="8"
+                Background="#1C202D">
+            <StackPanel>
+
+                <DockPanel LastChildFill="False">
+
+                    <TextBlock Text="{Binding Name}"
+                               FontWeight="SemiBold"
+                               FontSize="13"
+                               Foreground="#FFFFFF"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center"/>
+
+                    
+<Border DockPanel.Dock="Right"
+        Padding="8,3"
+        CornerRadius="10"
+        Margin="8,0,0,0">
+
+    <Border.Style>
+        <Style TargetType="Border">
+            <Setter Property="Background" Value="#303442"/>
+
+            <Style.Triggers>
+
+                <DataTrigger Binding="{Binding Compatibility}"
+                             Value="Recomendado">
+                    <Setter Property="Background" Value="#183D2B"/>
+                </DataTrigger>
+
+                <DataTrigger Binding="{Binding Compatibility}"
+                             Value="Apto">
+                    <Setter Property="Background" Value="#193653"/>
+                </DataTrigger>
+
+                <DataTrigger Binding="{Binding Compatibility}"
+                             Value="No recomendado">
+                    <Setter Property="Background" Value="#49232B"/>
+                </DataTrigger>
+
+            </Style.Triggers>
+        </Style>
+    </Border.Style>
+
+    <TextBlock Text="{Binding Compatibility}"
+               FontSize="10"
+               FontWeight="Bold">
+
+        <TextBlock.Style>
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="#B8B8C5"/>
+
+                <Style.Triggers>
+
+                    <DataTrigger Binding="{Binding Compatibility}"
+                                 Value="Recomendado">
+                        <Setter Property="Foreground" Value="#65E69A"/>
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding Compatibility}"
+                                 Value="Apto">
+                        <Setter Property="Foreground" Value="#65B9FF"/>
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding Compatibility}"
+                                 Value="No recomendado">
+                        <Setter Property="Foreground" Value="#FF7B86"/>
+                    </DataTrigger>
+
+                </Style.Triggers>
+            </Style>
+        </TextBlock.Style>
+
+    </TextBlock>
+
+</Border>
+
+
+                </DockPanel>
+
+                <TextBlock Text="{Binding Description}"
+                           Foreground="#9298AA"
+                           FontSize="11"
+                           Margin="0,6,0,0"
+                           TextWrapping="Wrap"/>
+
+                <TextBlock Text="{Binding Parameters}"
+                           Foreground="#B8A8FF"
+                           FontSize="10"
+                           Margin="0,5,0,0"/>
+
+                           <!-- CAPACIDADES DEL MODELO -->
+<Border Background="#252938"
+        CornerRadius="6"
+        Padding="8"
+        Margin="0,8,0,0">
+
+    <StackPanel>
+        <TextBlock Text="CAPACIDADES DEL MODELO"
+                   Foreground="#9298AA"
+                   FontSize="9"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,7"/>
+
+        <WrapPanel>
+
+            <Border Background="#193653"
+                    CornerRadius="5"
+                    Padding="7,4"
+                    Margin="0,0,6,5">
+                <TextBlock Text="{Binding WebSearchCapability,
+                                  StringFormat=Herramientas: {0}}"
+                           Foreground="#65B9FF"
+                           FontSize="10"/>
+            </Border>
+
+            <Border Background="#193D30"
+                    CornerRadius="5"
+                    Padding="7,4"
+                    Margin="0,0,6,5">
+                <TextBlock Text="{Binding VisionCapability,
+                                  StringFormat=Visión: {0}}"
+                           Foreground="#65E69A"
+                           FontSize="10"/>
+            </Border>
+
+            <Border Background="#393452"
+                    CornerRadius="5"
+                    Padding="7,4"
+                    Margin="0,0,6,5">
+                <TextBlock Text="{Binding ImageGenerationCapability,
+                                  StringFormat=Generación: {0}}"
+                           Foreground="#B8A8FF"
+                           FontSize="10"/>
+            </Border>
+
+            <Border Background="#492F38"
+                    CornerRadius="5"
+                    Padding="7,4"
+                    Margin="0,0,6,5">
+                <TextBlock Text="{Binding ImageEditingCapability,
+                                  StringFormat=Edición: {0}}"
+                           Foreground="#FF9BAA"
+                           FontSize="10"/>
+            </Border>
+
+        </WrapPanel>
+    </StackPanel>
+</Border>
+
+
+                           <Border Background="#252938"
+        CornerRadius="6"
+        Padding="8"
+        Margin="0,8,0,0">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0">
+            <TextBlock Text="RAM ESTIMADA"
+                       Foreground="#9298AA"
+                       FontSize="9"
+                       FontWeight="SemiBold"/>
+
+            <TextBlock Text="{Binding EstimatedRamText}"
+                       Foreground="#FFFFFF"
+                       FontSize="12"
+                       FontWeight="Bold"
+                       Margin="0,3,0,0"/>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1">
+            <TextBlock Text="VRAM ESTIMADA"
+                       Foreground="#9298AA"
+                       FontSize="9"
+                       FontWeight="SemiBold"/>
+
+            <TextBlock Text="{Binding EstimatedVramText}"
+                       Foreground="#FFFFFF"
+                       FontSize="12"
+                       FontWeight="Bold"
+                       Margin="0,3,0,0"/>
+        </StackPanel>
+    </Grid>
+</Border>
+
+                <TextBlock Text="{Binding CompatibilityReason}"
+                           Foreground="#C5C8D3"
+                           FontSize="10"
+                           Margin="0,7,0,0"
+                           TextWrapping="Wrap"/>
+
+                <TextBlock Text="{Binding PerformanceEstimate}"
+                           Foreground="#9298AA"
+                           FontSize="10"
+                           Margin="0,3,0,0"
+                           TextWrapping="Wrap"/>
+
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+</ListBox.ItemTemplate>
+
+
+                            </ListBox>
+                        </Border>
+                    </Popup>
+                </Grid>
+
+                <TextBlock Text="Ejemplo: qwen2.5-coder:14b"
+                           FontSize="10"
+                           Foreground="{StaticResource MutedBrush}"
+                           Margin="2,7,0,0"/>
+            </StackPanel>
+
+            <!-- INFORMACIÓN -->
+            <Border Grid.Row="2"
+                    Background="#222634"
+                    BorderBrush="#2B3040"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="15"
+                    Margin="0,0,0,20">
+
+                <StackPanel>
+                    <TextBlock Text="INFORMACIÓN"
+                               FontSize="10"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource MutedBrush}"/>
+
+                    <TextBlock Text="Ingresá el nombre exacto del modelo y su etiqueta de Ollama."
+                               FontSize="12"
+                               Foreground="#D1D3DF"
+                               TextWrapping="Wrap"
+                               Margin="0,8,0,0"/>
+
+                    <TextBlock Text="Podés consultar los modelos disponibles en ollama.com/library."
+                               FontSize="11"
+                               Foreground="#B8A8FF"
+                               TextWrapping="Wrap"
+                               Margin="0,7,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- PROGRESO -->
+            <Border Grid.Row="3"
+                    Background="#1C202D"
+                    BorderBrush="#2B3040"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16">
+
+                <StackPanel VerticalAlignment="Center">
+
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Text="PROGRESO DE DESCARGA"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource MutedBrush}"/>
+
+                        <TextBlock x:Name="ProgressPercentageText"
+                                   Text="0%"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="#B8A8FF"
+                                   HorizontalAlignment="Right"/>
+                    </Grid>
+
+                    <ProgressBar x:Name="DownloadProgressBar"
+                                 Height="9"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Value="0"
+                                 Background="#343849"
+                                 Foreground="#8B75F5"
+                                 BorderThickness="0"/>
+
+                    <TextBlock x:Name="DownloadStatusText"
+                               Text="Esperando una descarga..."
+                               FontSize="12"
+                               Foreground="#D1D3DF"
+                               Margin="0,15,0,5"/>
+
+                    <TextBlock x:Name="DownloadDetailsText"
+                               Text="0 MB / -- MB"
+                               FontSize="11"
+                               Foreground="{StaticResource MutedBrush}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- BOTONES -->
+            <Grid Grid.Row="4"
+                  Margin="0,25,0,0">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="CancelDownloadButton"
+                        Grid.Column="2"
+                        Content="Cancelar"
+                        Padding="18,11"
+                        Background="#292E3D"
+                        Foreground="#F1F2F7"/>
+
+                <Button x:Name="StartDownloadButton"
+                        Grid.Column="4"
+                        Content="Descargar modelo"
+                        Padding="18,11"
+                        Background="{StaticResource AccentBrush}"
+                        Foreground="White"
+                        FontWeight="SemiBold"/>
+            </Grid>
+
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,125 @@
+
+<Window x:Class="LocalAIHub.Windows.RenameConversationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Renombrar conversación"
+        Width="460"
+        Height="290"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="#292E3D"/>
+            <Setter Property="Foreground" Value="#F1F2F7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBorder"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder"
+                                        Property="Opacity"
+                                        Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonBorder"
+                                        Property="Opacity"
+                                        Value="0.6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Window.Resources>
+
+    <Border Background="#171A25"
+            BorderBrush="#343044"
+            BorderThickness="1"
+            CornerRadius="16"
+            Padding="25">
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel>
+                <TextBlock Text="LOCAL AI HUB"
+                           Foreground="#B8A8FF"
+                           FontSize="10"
+                           FontWeight="Bold"/>
+
+                <TextBlock Text="Renombrar conversación"
+                           FontSize="21"
+                           FontWeight="SemiBold"
+                           Margin="0,12,0,5"/>
+
+                <TextBlock Text="Ingresá un nuevo nombre para esta conversación."
+                           Foreground="#9298AA"
+                           FontSize="12"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1"
+                        VerticalAlignment="Center">
+
+                <TextBlock Text="NOMBRE DE LA CONVERSACIÓN"
+                           Foreground="#9298AA"
+                           FontSize="10"
+                           FontWeight="Bold"
+                           Margin="0,0,0,9"/>
+
+                <TextBox x:Name="ConversationTitleInput"
+                         Height="43"
+                         Padding="12,10"
+                         Background="#222634"
+                         Foreground="#F1F2F7"
+                         BorderBrush="#8B75F5"
+                         BorderThickness="1"
+                         FontSize="13"
+                         CaretBrush="#B8A8FF"
+                         SelectionBrush="#6652B5"
+                         VerticalContentAlignment="Center"
+                         MaxLength="100"
+                         KeyDown="ConversationTitleInput_KeyDown"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+
+                <Button Content="Cancelar"
+                        Style="{StaticResource ActionButton}"
+                        Margin="0,0,9,0"
+                        Click="CancelButton_Click"/>
+
+                <Button Content="Guardar cambios"
+                        Style="{StaticResource ActionButton}"
+                        Background="#8B75F5"
+                        Click="SaveButton_Click"/>
+
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
