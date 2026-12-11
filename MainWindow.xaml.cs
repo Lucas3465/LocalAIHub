@@ -13,6 +13,7 @@ using System.IO;
 using System.Windows.Media.Imaging;
 using System.Windows.Controls;
 using LocalAIHub.Services.SearchProviders;
+using LocalAIHub.Models.Search;
 namespace LocalAIHub;
 
 public partial class MainWindow : Window
@@ -1622,8 +1623,14 @@ private async void TestTavilyConnectionButton_Click(
             var webSearchService = new WebSearchService(apiKey);
 
             results = await webSearchService.SearchAsync(
-                "Prueba de conexión a Internet"
-            );
+    new SearchRequest
+    {
+        Query = "Prueba de conexión a Internet",
+        OriginalQuery = "Prueba de conexión a Internet",
+        Intent = SearchIntent.General,
+        MaxResults = 1
+    }
+);
         }
         else
         {
@@ -1643,9 +1650,22 @@ private async void TestTavilyConnectionButton_Click(
 
             var provider = new SearXNGSearchProvider(instanceUrl);
 
-            results = await provider.SearchAsync(
-                "Prueba de conexión a Internet"
-            );
+            var searchRequest = new SearchRequest
+{
+    Query = "Prueba de conexión a Internet",
+    OriginalQuery = "Prueba de conexión a Internet",
+    Intent = SearchIntent.General,
+    MaxResults = 1
+};
+
+results = (await provider.SearchAsync(searchRequest))
+    .Select(result => new WebSearchResult
+    {
+        Title = result.Title,
+        Url = result.Url,
+        Content = result.Content
+    })
+    .ToList();
         }
 
         MessageBox.Show(

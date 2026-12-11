@@ -7,21 +7,16 @@ namespace LocalAIHub.Services.Search;
 public class SearchEngine
 {
     private readonly ISearchProvider _searchProvider;
-    private readonly SearchIntentAnalyzer _intentAnalyzer;
     private readonly SearchQueryPlanner _queryPlanner;
     private readonly SearchResultProcessor _resultProcessor;
 
     public SearchEngine(
         ISearchProvider searchProvider,
-        SearchIntentAnalyzer intentAnalyzer,
         SearchQueryPlanner queryPlanner,
         SearchResultProcessor resultProcessor)
     {
         _searchProvider = searchProvider
             ?? throw new ArgumentNullException(nameof(searchProvider));
-
-        _intentAnalyzer = intentAnalyzer
-            ?? throw new ArgumentNullException(nameof(intentAnalyzer));
 
         _queryPlanner = queryPlanner
             ?? throw new ArgumentNullException(nameof(queryPlanner));
@@ -30,94 +25,89 @@ public class SearchEngine
             ?? throw new ArgumentNullException(nameof(resultProcessor));
     }
 
-    // Entrada sencilla: analiza automáticamente la consulta.
     public async Task<List<SearchResult>> SearchAsync(
-        string query,
+        AuthorizedSearchExecution authorization,
         CancellationToken cancellationToken = default)
     {
-        SearchRequest request = _intentAnalyzer.Analyze(query);
+        ArgumentNullException.ThrowIfNull(authorization);
 
-        return await SearchAsync(
-            request,
-            cancellationToken
-        );
-    }
+        SearchPlan plan = authorization.CreatePlanSnapshot();
 
-    // Entrada avanzada: permite que un agente envíe
-    // una solicitud previamente configurada.
-    public async Task<List<SearchResult>> SearchAsync(
-        SearchRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        if (request == null)
-            throw new ArgumentNullException(nameof(request));
-
-        if (string.IsNullOrWhiteSpace(request.Query))
-            throw new ArgumentException(
-                "La consulta no puede estar vacía."
-            );
+        if (!plan.RequiresWebSearch)
+        {
+            throw new InvalidOperationException(
+                "No se puede ejecutar un plan que no requiere búsqueda web.");
+        }
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        // 1. Generar el plan de búsqueda.
-        List<SearchRequest> plannedQueries =
-            _queryPlanner.Plan(request);
+        if (plan.Queries.Count == 0)
+            return new List<SearchResult>();
 
-            System.Diagnostics.Debug.WriteLine(
-    $"[SEARCH ENGINE] Consulta original: {request.Query}"
-);
+        // Límites globales independientes de los valores del plan.
+        int hardLimit = plan.RequiresSecurityVerification ? 3 : 2;
 
-System.Diagnostics.Debug.WriteLine(
-    $"[SEARCH ENGINE] Intención detectada: {request.Intent}"
-);
+        int maximumQueries = Math.Min(
+            Math.Min(plan.MaximumSearchQueries, authorization.MaximumQueries),
+            hardLimit);
 
-System.Diagnostics.Debug.WriteLine(
-    $"[SEARCH ENGINE] Consultas planificadas: {plannedQueries.Count}"
-);
+        if (maximumQueries <= 0)
+            return new List<SearchResult>();
 
-foreach (var plannedRequest in plannedQueries)
-{
-    System.Diagnostics.Debug.WriteLine(
-        $"[SEARCH ENGINE] Query: {plannedRequest.Query}"
-    );
-}
+        var processedResults = new List<SearchResult>();
+        int executedQueries = 0;
 
-        var collectedResults = new List<SearchResult>();
+        System.Diagnostics.Debug.WriteLine(
+            $"[SEARCH ENGINE] Plan autorizado. Presupuesto: {maximumQueries}");
 
-        // 2. Ejecutar las consultas.
-int queryNumber = 0;
+        // El presupuesto se comparte entre todas las solicitudes.
+        foreach (SearchRequest request in plan.Queries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
 
-foreach (SearchRequest plannedRequest in plannedQueries)
-{
-    cancellationToken.ThrowIfCancellationRequested();
+            if (executedQueries >= maximumQueries)
+                break;
 
-    queryNumber++;
+            List<SearchRequest> plannedQueries = _queryPlanner.Plan(
+                request,
+                maximumQueries - executedQueries,
+                plan.RequiresSecurityVerification);
 
-    System.Diagnostics.Debug.WriteLine(
-        $"[SEARCH ENGINE] Ejecutando consulta {queryNumber}/{plannedQueries.Count}: {plannedRequest.Query}"
-    );
+            var collectedResults = new List<SearchResult>();
 
-    List<SearchResult> results =
-        await _searchProvider.SearchAsync(
-            plannedRequest,
-            cancellationToken
-        );
+            foreach (SearchRequest plannedRequest in plannedQueries)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
 
-    System.Diagnostics.Debug.WriteLine(
-        $"[SEARCH ENGINE] Consulta {queryNumber}: {results.Count} resultados recibidos."
-    );
+                if (executedQueries >= maximumQueries)
+                    break;
 
-    collectedResults.AddRange(results);
-}
+                executedQueries++;
 
-System.Diagnostics.Debug.WriteLine(
-    $"[SEARCH ENGINE] Total de resultados recopilados: {collectedResults.Count}"
-);
+                System.Diagnostics.Debug.WriteLine(
+                    $"[SEARCH ENGINE] Ejecutando {executedQueries}/{maximumQueries}: {plannedRequest.Query}");
 
-        // 3. Procesar todos los resultados conjuntamente.
-        return _resultProcessor.Process(
-            collectedResults,
-            request
-        );
+                List<SearchResult> results =
+                    await _searchProvider.SearchAsync(
+                        plannedRequest,
+                        cancellationToken);
+
+                collectedResults.AddRange(results);
+            }
+
+            if (collectedResults.Count > 0)
+            {
+                processedResults.AddRange(
+                    _resultProcessor.Process(collectedResults, request));
+            }
+        }
+
+        System.Diagnostics.Debug.WriteLine(
+            $"[SEARCH ENGINE] Consultas ejecutadas: {executedQueries}");
+
+        System.Diagnostics.Debug.WriteLine(
+            $"[SEARCH ENGINE] Resultados procesados: {processedResults.Count}");
+
+        return processedResults;
     }
 }

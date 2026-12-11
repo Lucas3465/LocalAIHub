@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="LocalAIHub.csproj" />
+  <Project Path="LocalAIHub.Tests/LocalAIHub.Tests.csproj" />
+</Solution>

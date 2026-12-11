@@ -15,33 +15,22 @@ public class TavilySearchProvider : ISearchProvider
         if (string.IsNullOrWhiteSpace(apiKey))
         {
             throw new ArgumentException(
-                "La API Key de Tavily no puede estar vacía."
-            );
+                "La API Key de Tavily no puede estar vacía.",
+                nameof(apiKey));
         }
 
         _webSearchService = new WebSearchService(apiKey);
     }
 
-    // Método anterior: mantiene compatibilidad.
-    public Task<List<WebSearchResult>> SearchAsync(
-        string query,
-        CancellationToken cancellationToken = default)
-    {
-        return _webSearchService.SearchAsync(
-            query,
-            cancellationToken
-        );
-    }
-
-    // Nuevo método: utiliza el modelo común.
     public async Task<List<SearchResult>> SearchAsync(
         SearchRequest request,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(request);
+
         var results = await _webSearchService.SearchAsync(
             request,
-            cancellationToken
-        );
+            cancellationToken);
 
         return results.Select(result => new SearchResult
         {

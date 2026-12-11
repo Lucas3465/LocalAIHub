@@ -21,8 +21,16 @@
     <PackageReference Include="WpfMarkdownViewer.All" Version="0.1.0-preview.1" />
   </ItemGroup>
 
+  <!-- Evita que la aplicación WPF compile los archivos del proyecto de pruebas. -->
+  <ItemGroup>
+    <Compile Remove="LocalAIHub.Tests\**\*.cs" />
+    <InternalsVisibleTo Include="LocalAIHub.Tests" />
+  </ItemGroup>
+
   <Target Name="CopyCustomMarkdownViewer" AfterTargets="Build">
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\Libraries\WpfMarkdownViewer.dll" DestinationFiles="$(TargetDir)WpfMarkdownViewer.dll" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\Libraries\WpfMarkdownViewer.dll"
+          DestinationFiles="$(TargetDir)WpfMarkdownViewer.dll"
+          SkipUnchangedFiles="false" />
   </Target>
 
 </Project>

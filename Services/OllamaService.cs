@@ -11,7 +11,7 @@ using System.Text.Json;
 using System.Windows;
 namespace LocalAIHub.Services;
 
-public class OllamaService
+public class OllamaService : IOllamaChatClient
 {
     private readonly HttpClient _httpClient;
 
@@ -52,7 +52,7 @@ public class OllamaService
         var response = await _httpClient.GetFromJsonAsync<OllamaPsResponse>("api/ps");
 
         return response?.Models ?? new List<OllamaRunningModel>();
-        
+
     }
 
 public async Task<OllamaModelDetails> GetModelDetailsAsync(
@@ -191,27 +191,36 @@ public async Task PullModelAsync(
 
 
 
-    public async Task<string> SendMessageAsync(
-        string modelName,
-        List<OllamaChatMessage> messages)
-    {
-        var response = await _httpClient.PostAsJsonAsync(
-            "api/chat",
-            new
-            {
-                model = modelName,
-                messages = messages,
-                stream = false
-            }
+
+public async Task<string> SendMessageAsync(
+    string modelName,
+    List<OllamaChatMessage> messages,
+    CancellationToken cancellationToken = default)
+{
+    ArgumentException.ThrowIfNullOrWhiteSpace(modelName);
+    ArgumentNullException.ThrowIfNull(messages);
+
+    using var response = await _httpClient.PostAsJsonAsync(
+        "api/chat",
+        new
+        {
+            model = modelName,
+            messages = messages,
+            stream = false
+        },
+        cancellationToken
+    );
+
+    response.EnsureSuccessStatusCode();
+
+    var result = await response.Content
+        .ReadFromJsonAsync<OllamaChatResponse>(
+            cancellationToken: cancellationToken
         );
 
-        response.EnsureSuccessStatusCode();
+    return result?.Message?.Content ?? "";
+}
 
-        var result = await response.Content
-            .ReadFromJsonAsync<OllamaChatResponse>();
-
-        return result?.Message?.Content ?? "";
-    }
 
 
 

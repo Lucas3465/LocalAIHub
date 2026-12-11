@@ -21,18 +21,6 @@ public class WebSearchService
     }
 
     // Método anterior: mantiene compatibilidad.
-    public Task<List<WebSearchResult>> SearchAsync(
-        string query,
-        CancellationToken cancellationToken = default)
-    {
-        return SearchAsync(
-            new SearchRequest
-            {
-                Query = query
-            },
-            cancellationToken
-        );
-    }
 
     // Nuevo método: búsqueda con parámetros inteligentes.
     public async Task<List<WebSearchResult>> SearchAsync(

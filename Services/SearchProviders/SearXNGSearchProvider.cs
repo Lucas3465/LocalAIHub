@@ -39,34 +39,11 @@ public class SearXNGSearchProvider : ISearchProvider
         );
     }
 
-    // Método anterior: mantiene compatibilidad.
-    public async Task<List<WebSearchResult>> SearchAsync(
-        string query,
-        CancellationToken cancellationToken = default)
-    {
-        var results = await SearchAsync(
-            new SearchRequest
-            {
-                Query = query
-            },
-            cancellationToken
-        );
-
-        return results.Select(result => new WebSearchResult
-        {
-            Title = result.Title,
-            Url = result.Url,
-            Content = result.Content
-        }).ToList();
-    }
-
-    // Nuevo método: búsqueda estructurada.
     public async Task<List<SearchResult>> SearchAsync(
         SearchRequest searchRequest,
         CancellationToken cancellationToken = default)
     {
-        if (searchRequest == null)
-            throw new ArgumentNullException(nameof(searchRequest));
+        ArgumentNullException.ThrowIfNull(searchRequest);
 
         if (string.IsNullOrWhiteSpace(searchRequest.Query))
             throw new ArgumentException(
@@ -90,11 +67,7 @@ public class SearXNGSearchProvider : ISearchProvider
         string timeRange = GetTimeRange(searchRequest.Recency);
 
         if (!string.IsNullOrEmpty(timeRange))
-        {
-            parameters.Add(
-                "time_range=" + timeRange
-            );
-        }
+            parameters.Add("time_range=" + timeRange);
 
         if (!string.IsNullOrWhiteSpace(searchRequest.Language))
         {
@@ -115,10 +88,7 @@ public class SearXNGSearchProvider : ISearchProvider
         );
 
         request.Headers.Accept.ParseAdd("application/json");
-
-        request.Headers.UserAgent.ParseAdd(
-            "LOCAL-AI-HUB/1.0"
-        );
+        request.Headers.UserAgent.ParseAdd("LOCAL-AI-HUB/1.0");
 
         using var response = await HttpClient.SendAsync(
             request,
@@ -129,9 +99,7 @@ public class SearXNGSearchProvider : ISearchProvider
         response.EnsureSuccessStatusCode();
 
         await using var stream =
-            await response.Content.ReadAsStreamAsync(
-                cancellationToken
-            );
+            await response.Content.ReadAsStreamAsync(cancellationToken);
 
         using var document = await JsonDocument.ParseAsync(
             stream,
@@ -149,12 +117,7 @@ public class SearXNGSearchProvider : ISearchProvider
             );
         }
 
-        int maxResults = Math.Clamp(
-            searchRequest.MaxResults,
-            1,
-            20
-        );
-
+        int maxResults = Math.Clamp(searchRequest.MaxResults, 1, 20);
         var results = new List<SearchResult>();
 
         foreach (var item in resultsElement.EnumerateArray())
@@ -166,10 +129,7 @@ public class SearXNGSearchProvider : ISearchProvider
             string url = GetString(item, "url");
             string content = GetString(item, "content");
 
-            if (!Uri.TryCreate(
-                    url,
-                    UriKind.Absolute,
-                    out var resultUri) ||
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var resultUri) ||
                 (resultUri.Scheme != Uri.UriSchemeHttps &&
                  resultUri.Scheme != Uri.UriSchemeHttp))
             {
@@ -202,8 +162,7 @@ public class SearXNGSearchProvider : ISearchProvider
                 or SearchIntent.Documentation
                 or SearchIntent.Troubleshooting
                 or SearchIntent.Tutorial
-                or SearchIntent.SoftwareDevelopment
-                => "it",
+                or SearchIntent.SoftwareDevelopment => "it",
 
             _ => "general"
         };
@@ -225,9 +184,7 @@ public class SearXNGSearchProvider : ISearchProvider
         JsonElement element,
         string propertyName)
     {
-        if (element.TryGetProperty(
-                propertyName,
-                out var property) &&
+        if (element.TryGetProperty(propertyName, out var property) &&
             property.ValueKind == JsonValueKind.String)
         {
             return property.GetString() ?? "";
@@ -258,16 +215,13 @@ public class SearXNGSearchProvider : ISearchProvider
         return "";
     }
 
-    private static DateTimeOffset? GetPublishedDate(
-        JsonElement item)
+    private static DateTimeOffset? GetPublishedDate(JsonElement item)
     {
         if (!item.TryGetProperty(
                 "publishedDate",
                 out var property) ||
             property.ValueKind == JsonValueKind.Null)
-        {
             return null;
-        }
 
         try
         {
@@ -300,16 +254,12 @@ public class SearXNGSearchProvider : ISearchProvider
         if (item.TryGetProperty("score", out var property) &&
             property.ValueKind == JsonValueKind.Number &&
             property.TryGetDouble(out double score))
-        {
             return score;
-        }
 
         return null;
     }
 
-    private static string LimitText(
-        string? value,
-        int maxLength)
+    private static string LimitText(string? value, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value))
             return "";

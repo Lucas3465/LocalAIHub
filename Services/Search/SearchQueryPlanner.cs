@@ -7,16 +7,30 @@ namespace LocalAIHub.Services.Search;
 public class SearchQueryPlanner
 {
     private const int MaximumQueries = 3;
+    private const int MaximumNormalQueries = 2;
 
-    public List<SearchRequest> Plan(SearchRequest request)
+    public List<SearchRequest> Plan(
+        SearchRequest request,
+        int maximumQueries = MaximumQueries,
+        bool securityVerification = false)
     {
-        if (request == null)
-            throw new ArgumentNullException(nameof(request));
+        ArgumentNullException.ThrowIfNull(request);
 
         if (string.IsNullOrWhiteSpace(request.Query))
+        {
             throw new ArgumentException(
-                "La consulta no puede estar vacía."
-            );
+                "La consulta no puede estar vacía.",
+                nameof(request));
+        }
+
+        int effectiveMaximum = Math.Min(
+            maximumQueries,
+            securityVerification
+                ? MaximumQueries
+                : MaximumNormalQueries);
+
+        if (effectiveMaximum <= 0)
+            return new List<SearchRequest>();
 
         var queries = new List<SearchRequest>();
 
@@ -25,14 +39,14 @@ public class SearchQueryPlanner
         queries.Add(CloneRequest(
             request,
             originalQuery,
-            request.Purpose
-        ));
+            request.Purpose));
 
         foreach (var additional in GetAdditionalQueries(
             request,
-            originalQuery))
+            originalQuery,
+            securityVerification))
         {
-            if (queries.Count >= MaximumQueries)
+            if (queries.Count >= effectiveMaximum)
                 break;
 
             string normalizedQuery = NormalizeQuery(additional.Query);
@@ -44,9 +58,7 @@ public class SearchQueryPlanner
                 string.Equals(
                     existing.Query,
                     normalizedQuery,
-                    StringComparison.OrdinalIgnoreCase
-                )
-            );
+                    StringComparison.OrdinalIgnoreCase));
 
             if (alreadyExists)
                 continue;
@@ -54,8 +66,7 @@ public class SearchQueryPlanner
             queries.Add(CloneRequest(
                 request,
                 normalizedQuery,
-                additional.Purpose
-            ));
+                additional.Purpose));
         }
 
         return queries;
@@ -64,20 +75,28 @@ public class SearchQueryPlanner
     private static IEnumerable<(string Query, string Purpose)>
         GetAdditionalQueries(
             SearchRequest request,
-            string originalQuery)
+            string originalQuery,
+            bool securityVerification)
     {
+        // Las verificaciones de seguridad no deben generar
+        // consultas técnicas genéricas.
+        if (securityVerification)
+        {
+            yield break;
+        }
+
         string technologies = ExtractTechnologies(originalQuery);
 
-string technicalContext = !string.IsNullOrWhiteSpace(technologies)
-    ? technologies
-    : string.Join(" ", new[]
-    {
-        request.Technology,
-        request.TechnologyVersion
-    }.Where(value => !string.IsNullOrWhiteSpace(value)));
+        string technicalContext = !string.IsNullOrWhiteSpace(technologies)
+            ? technologies
+            : string.Join(" ", new[]
+            {
+                request.Technology,
+                request.TechnologyVersion
+            }.Where(value => !string.IsNullOrWhiteSpace(value)));
 
-if (string.IsNullOrWhiteSpace(technicalContext))
-    technicalContext = originalQuery;
+        if (string.IsNullOrWhiteSpace(technicalContext))
+            technicalContext = originalQuery;
 
         switch (request.Intent)
         {
@@ -245,8 +264,7 @@ if (string.IsNullOrWhiteSpace(technicalContext))
         return Regex.Replace(
             query.Trim(),
             @"\s+",
-            " "
-        );
+            " ");
     }
 
     private static SearchRequest CloneRequest(
@@ -264,13 +282,11 @@ if (string.IsNullOrWhiteSpace(technicalContext))
             Recency = original.Recency,
             Language = original.Language,
             Technology = original.Technology,
-TechnologyVersion = original.TechnologyVersion,
+            TechnologyVersion = original.TechnologyVersion,
             PreferredDomains = new List<string>(
-                original.PreferredDomains
-            ),
+                original.PreferredDomains),
             ExcludedDomains = new List<string>(
-                original.ExcludedDomains
-            )
+                original.ExcludedDomains)
         };
     }
 }

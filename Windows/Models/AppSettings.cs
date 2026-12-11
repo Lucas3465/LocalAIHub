@@ -25,9 +25,17 @@ public class AppSettings
     public string TavilyApiKeyProtected { get; set; } = "";
 
     // Proveedores de búsqueda
-    public string SearchProvider { get; set; } = "SearXNG";
+    // Proveedores de búsqueda
+public string SearchProvider { get; set; } = "SearXNG";
 
-    public string SearXNGInstanceUrl { get; set; } = "";
+public string SearXNGInstanceUrl { get; set; } = "";
+
+// Búsqueda inteligente
+public bool WebSearchEnabled { get; set; } = true;
+
+public bool StrictOfflineMode { get; set; } = false;
+
+
 
     // Desarrollo
     public string ProjectsDirectory { get; set; } =
@@ -44,4 +52,6 @@ public class AppSettings
     public bool AllowFileModifications { get; set; } = true;
     public bool RequireApprovalBeforeBuild { get; set; } = true;
     public bool CreateBackups { get; set; } = true;
+
+
 }
